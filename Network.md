@@ -1,0 +1,43 @@
+# Network
+
+Single flat bridge — no VLANs.
+
+| | |
+|---|---|
+| Bridge | `vmbr0` |
+| Subnet | `10.0.1.0/24` |
+| Gateway | `10.0.1.1` |
+
+## IP Ranges
+
+| Range | Managed by |
+|---|---|
+| `10.0.1.1 – 10.0.1.149` | Router DHCP |
+| `10.0.1.150+` | Static assignments (Proxmox host, LXCs, VMs) |
+
+**Convention:** LXC containers use `10.0.1.<CT ID>` (e.g. CT 152 → `10.0.1.152`).
+
+## Static Assignments
+
+| IP | Host | Role |
+|---|---|---|
+| `10.0.1.135` | `rt` | Proxmox host |
+| `10.0.1.151` | `corekeeper` | LXC — Corekeeper game server |
+| `10.0.1.152` | `minecraft` | LXC — Minecraft server |
+| `10.0.1.153` | `terraria` | LXC — Terraria server |
+| `10.0.1.160` | `pi-hole` | LXC — DNS + ad-blocking |
+| `10.0.1.161` | `network` | LXC — Tailscale subnet router |
+| `10.0.1.200` | `talos-cp-200` | VM — Talos control-plane |
+| `10.0.1.201` | `talos-wk-201` | VM — Talos worker |
+| `10.0.1.202` | `talos-wk-202` | VM — Talos worker |
+| `10.0.1.210` | MetalLB VIP | Traefik ingress entrypoint |
+
+## DNS
+
+Pi-hole (CT 160) handles all DNS for `*.lab.ryantaylor.tech` via a wildcard dnsmasq entry:
+
+```
+address=/.lab.ryantaylor.tech/10.0.1.210
+```
+
+All subdomains resolve automatically to the Traefik VIP — no manual DNS entries needed for new services.
