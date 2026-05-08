@@ -28,6 +28,7 @@
 - [Homepage](App-Homepage)
 - [Uptime Kuma](App-Uptime-Kuma)
 - [whoami](App-whoami)
+- [Homelab Dash](App-Dash)
 
 ## Reference
 - [Secrets & Keys](Secrets)

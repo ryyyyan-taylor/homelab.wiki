@@ -37,6 +37,8 @@ All Kubernetes platform services are deployed via ArgoCD (app-of-apps pattern). 
 | 15 | promtail | `loki` | Promtail DaemonSet — cluster pod logs → Loki |
 | 16 | uptime-kuma | `uptime-kuma` | Synthetic uptime checks |
 | 17 | homepage | `homepage` | Dashboard at `lab.ryantaylor.tech` |
+| 18 | dash-config | `dash` | Namespace + Proxmox API token secret |
+| 19 | dash | `dash` | Custom Proxmox + k8s dashboard (Go + Svelte) |
 
 ## Secrets Pattern
 
