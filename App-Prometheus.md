@@ -62,3 +62,15 @@ Grafana init-chown-data drops all caps except CHOWN. After Grafana writes 0700 d
 **prometheusAdapter incompatibility**
 
 `prometheusAdapter.enabled: true` does not render resources when `fullnameOverride: monitoring` is set. Use standalone [metrics-server](App-Metrics-Server) instead.
+
+**Grafana 13 SQLite BUSY on resource-db**
+
+Grafana 13's App Platform (grafana-apiserver) uses a separate `resource-db` SQLite file for unified storage. Three concurrent job drivers contend on the `resource_version` table at startup, producing `SQLITE_BUSY` errors. Fix: set `database.wal: true` in grafana.ini values to enable WAL mode.
+
+**Grafana 13 slow startup / liveness probe**
+
+Grafana 13 loads 5 plugins (exploretraces, lokiexplore, metricsdrilldown, pyroscope, elasticsearch) from grafana.com at startup — each can take up to 10s to time out, putting total startup at ~3.5 minutes. The default liveness probe (60s delay × 10 failures × 10s) kills Grafana before port 3000 opens. Set `livenessProbe.initialDelaySeconds: 180` and `failureThreshold: 10` (280s total tolerance).
+
+**Grafana sidecar missing resource limits**
+
+`grafana-sc-dashboard` and `grafana-sc-datasources` sidecars have no default resource limits. Under memory pressure the node OOM killer targets them. Set `sidecar.resources.limits.memory: 128Mi` (and `cpu: 100m`) explicitly in the Helm values.
