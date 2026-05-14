@@ -4,9 +4,9 @@
 
 | VM ID | Hostname | IP | Role | vCPU | RAM | Disk |
 |---|---|---|---|---|---|---|
-| 200 | `talos-cp-200` | `10.0.1.200` | control-plane | 2 | 4 GB | 40 GB on `hdd` |
-| 201 | `talos-wk-201` | `10.0.1.201` | worker | 4 | 6 GB | 60 GB on `hdd` |
-| 202 | `talos-wk-202` | `10.0.1.202` | worker | 4 | 6 GB | 60 GB on `hdd` |
+| 200 | `talos-cp-200` | `10.0.1.200` | control-plane | 2 | 6 GB | 40 GB on `ssd` |
+| 201 | `talos-wk-201` | `10.0.1.201` | worker | 4 | 4 GB | 60 GB on `ssd` |
+| 202 | `talos-wk-202` | `10.0.1.202` | worker | 4 | 4 GB | 60 GB on `ssd` |
 
 ## Versions
 
@@ -34,6 +34,27 @@ Talos cluster secrets are age-encrypted at `kubernetes/talos/secrets.sops.yaml`.
 **Control plane memory**
 
 Do not use memory ballooning on the control-plane VM. When ballooned to the floor (2 GB) under kube-prometheus-stack load, kube-apiserver OOMs in a Go runtime crash loop. Set `dedicated = 4096` (no `floating`) in Terraform.
+
+**Worker unreachable taints after restart**
+
+After a host reboot or network disruption, workers may keep `node.kubernetes.io/unreachable` taints (`NoSchedule` + `NoExecute`) even once they're back to `Ready`. Pod scheduling is blocked until these are cleared. They *should* auto-clear once the kubelet is stable, but can be removed manually if you don't want to wait:
+
+```bash
+kubectl taint node talos-wk-201 node.kubernetes.io/unreachable:NoSchedule- node.kubernetes.io/unreachable:NoExecute-
+kubectl taint node talos-wk-202 node.kubernetes.io/unreachable:NoSchedule- node.kubernetes.io/unreachable:NoExecute-
+```
+
+Check for taints with: `kubectl get nodes -o json | jq '.items[] | {name: .metadata.name, taints: .spec.taints}'`
+
+**Proxmox host kernel slab leak (OOM kill risk)**
+
+Heavy Kubernetes networking churn — Flannel restarts, kube-proxy restarts, iptables cycling — causes `kmalloc-rnd-10-*` slab memory to accumulate in `SUnreclaim` on the Proxmox host kernel. This is **unreclaimable** and will not shrink while the host is running. Once swap saturates the kernel OOM killer fires on KVM processes, shutting down VMs.
+
+Diagnosis: `free -h` shows near-zero available memory; `grep SUnreclaim /proc/meminfo` shows GBs consumed; `ps -eo rss,comm --sort=-rss | head -10` shows KVM processes with low RSS (the memory is in kernel slab, not process RSS).
+
+Recovery: cleanly shut down all VMs (`qm shutdown 200 201 202 --timeout 60`), reboot the host, verify slab is sane (`grep -E "^Slab|SUnreclaim" /proc/meminfo` should be <500 MB), then bring VMs back up.
+
+Detection: a PrometheusRule (`proxmox-host-alerts.yaml` in `monitoring-config/`) fires at 4 GB SUnreclaim (warning) and 10 GB (critical). Prometheus scrapes the host node-exporter at `10.0.1.135:9100`.
 
 **Namespace pod security**
 
