@@ -41,3 +41,13 @@ address=/.lab.ryantaylor.tech/10.0.1.210
 ```
 
 All subdomains resolve automatically to the Traefik VIP — no manual DNS entries needed for new services.
+
+### DNS Resolution Layers
+
+| Component | Primary | Secondary | Notes |
+|---|---|---|---|
+| Talos nodes | Cloudflare 1.1.1.1 | Pi-hole 10.0.1.160 | Cloudflare primary prevents Pi-hole overload from affecting cluster startup |
+| CoreDNS | Cloudflare 1.1.1.1 | — | Forwards external queries direct to Cloudflare; cluster.local resolved locally |
+| Pi-hole | — | — | `*.lab.ryantaylor.tech` wildcard → `10.0.1.210` |
+
+CoreDNS runs **3 replicas** with `topologySpreadConstraints` (1 pod per node). This ensures every node has a local DNS pod during cold-start — avoids the cascade where a worker starting up with only 1 remote CoreDNS pod overwhelms DNS and triggers kubelet health check failures.
