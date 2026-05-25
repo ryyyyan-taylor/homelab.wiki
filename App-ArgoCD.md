@@ -6,6 +6,8 @@
 | URL | `https://argocd.lab.ryantaylor.tech` |
 | Bootstrap | `kubectl apply -f kubernetes/bootstrap/` |
 | App config | `kubernetes/apps/` (app-of-apps via `root-app.yaml`) |
+| SSO | Authentik OIDC — local `admin` account disabled; `lxc-admins` group → `role:admin` |
+| OIDC config | `argocd-config/argocd-cm-oidc.yaml`; client secret in `argocd-config/argocd-oidc-secret.sops.yaml` |
 
 ## Architecture
 
@@ -14,6 +16,15 @@ App-of-apps pattern: `root-app.yaml` points ArgoCD at `kubernetes/apps/platform/
 ## KSOPS
 
 The ArgoCD repo-server runs a KSOPS sidecar that decrypts SOPS-encrypted secrets during Kustomize builds. The age private key is mounted from the `argocd/ksops-age-key` Secret.
+
+## SSO / OIDC
+
+ArgoCD uses Authentik as a native OIDC provider (not Dex). The `argocd-config` ArgoCD app (wave 9) manages:
+- `argocd-cm`: `url`, `oidc.config` (issuer, clientID, `$oidc.authentik.clientSecret` reference)
+- `argocd-secret`: `oidc.authentik.clientSecret` (KSOPS-encrypted, injected at sync time)
+- `argocd-rbac-cm`: `lxc-admins` → `role:admin`, default `role:readonly`
+
+The local `admin` account is disabled (`admin.enabled: "false"` in `argocd-cm`). To recover access if Authentik is unavailable, re-enable it by patching `argocd-cm` directly and restarting argocd-server.
 
 ## Known Gotchas
 

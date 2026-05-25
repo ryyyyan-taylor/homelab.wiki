@@ -7,7 +7,8 @@
 | IP | `10.0.1.160` |
 | Version | v6 |
 | DNS port | :53 (host networking) |
-| Web UI | `http://10.0.1.160/admin` |
+| Web UI | `https://pihole.lab.ryantaylor.tech/admin` |
+| Auth | Authentik forward-auth (`pihole-proxy` app) — built-in admin password disabled |
 
 ## Wildcard DNS
 
