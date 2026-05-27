@@ -29,6 +29,7 @@
 - [Uptime Kuma](App-Uptime-Kuma)
 - [whoami](App-whoami)
 - [Homelab Dash](App-Dash)
+- [Semaphore](App-Semaphore)
 
 ## Reference
 - [Secrets & Keys](Secrets)
