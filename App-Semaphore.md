@@ -85,3 +85,13 @@ Or: just use Authentik SSO to log in (OIDC creates the user automatically on fir
 ### `skipSchemaValidation: true` required
 
 The Semaphore Helm chart schema only allows `bolt`, `mysql`, and `postgres` as database types. SQLite requires `skipSchemaValidation: true` in the ArgoCD Application source. Without it, ArgoCD rejects the `type: sqlite` value.
+
+## Dashboard Integration
+
+The homelab dash (`dash.lab.ryantaylor.tech`) has a **Semaphore tab** that talks to Semaphore's REST API via the dash backend. The dash backend holds the Semaphore Bearer token in the `dash-semaphore` Secret (deployed by `dash-config`, wave 18).
+
+**What the tab shows:**
+- All task templates in project 1, with name, last-run status badge, and last-run timestamp
+- **▶ Run** button per template — triggers the task immediately, polls `/api/semaphore/tasks/{id}` every 2 s, streams log output in a collapsible panel
+
+**API token** — generate in Semaphore UI under **Profile → API Tokens**. Store in `dash-config/semaphore-secret.sops.yaml` (key `token`) and update KSOPS if adding for the first time. See [App-Dash](App-Dash.md) for full details.
