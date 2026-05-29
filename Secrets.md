@@ -14,6 +14,7 @@ All secrets are SOPS-encrypted with age. Never commit plaintext secrets.
 | Authentik secrets | `authentik-config/authentik-secrets.sops.yaml` | `secret-key` + postgres passwords |
 | Grafana/Prometheus secrets | `monitoring-config/monitoring-secrets.sops.yaml` | Grafana admin password |
 | Alertmanager config | `monitoring-config/alertmanager-config.sops.yaml` | ntfy token + routing |
+| Dash SSH key | `dash/dash-ssh` Secret (not in repo — create manually) | SSH private key for Shell tab terminal connections; optional — pod starts without it |
 
 ## SOPS Pattern
 
