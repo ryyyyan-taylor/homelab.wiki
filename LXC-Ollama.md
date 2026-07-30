@@ -9,8 +9,15 @@
 | GPU | NVIDIA GeForce GTX 1650 (4GB), bind-mounted from the Proxmox host |
 | Auto-start | Disabled (`start_on_boot = false`) — protects RAM reserved for Talos |
 
-**Status: in progress.** GPU passthrough is working; Ollama itself is not yet
-installed (see `PLAN.md` in the main repo, Local LLM section, Phase C onward).
+**Status: Ollama running, GPU-accelerated.** Open WebUI (Phase E) not yet
+deployed — see `PLAN.md` in the main repo, Local LLM section.
+
+| | |
+|---|---|
+| Ollama version | 0.32.5 |
+| API | `http://10.0.1.170:11434` (unauthenticated — LAN-restriction is Phase D, not yet applied) |
+| Models | `qwen2.5:3b`, `llama3.2:3b`, `nomic-embed-text` |
+| Verified | `nvidia-smi` shows `llama-server` using 2134MiB/4096MiB VRAM during generation — confirmed GPU-resident, not CPU fallback |
 
 ## Architecture
 
@@ -71,3 +78,14 @@ match the host exactly**, Phase C).
 
 Node-exporter scraped by Prometheus at `10.0.1.170:9100` (job:
 `lxc-node-exporter`) once online. Promtail ships system logs to Loki.
+
+## Known issue: LDAP/`rt` user access broken
+
+`sssd` is installed and running, but the LDAP bind password in
+`ansible/inventory/group_vars/all/secrets.sops.yaml` doesn't match what
+Authentik's LDAP outpost currently accepts (`ldapwhoami` → `Invalid
+credentials (49)`) — likely rotated in Authentik without updating the secret.
+This affects every LXC using that secret, not just this one; CT 170 just
+happened to be the one that surfaced it (fresh container, never had `sssd`
+run before). Root SSH access works fine in the meantime. Needs the real
+current password from Authentik to fix.
