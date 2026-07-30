@@ -11,6 +11,7 @@
 - [Minecraft](LXC-Minecraft)
 - [Terraria](LXC-Terraria)
 - [Corekeeper](LXC-Corekeeper)
+- [Ollama](LXC-Ollama)
 
 ## Kubernetes Apps
 - [Platform Overview](Platform-Overview)

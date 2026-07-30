@@ -1,0 +1,73 @@
+# LXC: Ollama (CT 170)
+
+| | |
+|---|---|
+| CT ID | 170 |
+| Hostname | `ollama` |
+| IP | `10.0.1.170` |
+| Type | Unprivileged LXC |
+| GPU | NVIDIA GeForce GTX 1650 (4GB), bind-mounted from the Proxmox host |
+| Auto-start | Disabled (`start_on_boot = false`) — protects RAM reserved for Talos |
+
+**Status: in progress.** GPU passthrough is working; Ollama itself is not yet
+installed (see `PLAN.md` in the main repo, Local LLM section, Phase C onward).
+
+## Architecture
+
+Ollama runs in this LXC; [Open WebUI](App-Open-WebUI) will run in the
+Kubernetes cluster behind Authentik at `chat.lab.ryantaylor.tech`, calling
+Ollama's API at `10.0.1.170:11434`. GPU work stays in an LXC (direct host
+driver access, no VM passthrough complexity); the user-facing UI stays in K8s
+with the standard TLS + SSO treatment.
+
+## GPU passthrough
+
+Unprivileged LXC + host NVIDIA driver bind-mount — **not** Talos VM PCI
+passthrough (rejected: would need IOMMU, `vfio-pci`, and Talos's Nvidia system
+extension for one worker to get exclusive GPU access; higher effort, no
+benefit here).
+
+CT 161 (Tailscale) proved unprivileged LXCs can do raw device passthrough via
+`cgroup2.devices.allow` + `lxc.mount.entry` — the same mechanism works for the
+GPU. Device nodes are mode `666` on the host, so container UID mapping doesn't
+block access.
+
+**Host side** (Proxmox VE, not tracked by Ansible or Terraform):
+- Driver: `nvidia-open-kernel-dkms` 550.163.01 (Debian `contrib` + `non-free`
+  components — trixie has no plain `nvidia-driver` package)
+- **Host is pinned to kernel `6.14.11-9-pve`** — the driver doesn't build
+  (DKMS) against newer Proxmox kernels yet. Boot pin uses
+  `GRUB_DEFAULT=saved` + `grub-set-default` (a static `GRUB_DEFAULT="<title>"`
+  silently failed to take effect — suspected GRUB/LVM `grubenv` reliability
+  issue). Kernel packages held via `apt-mark hold`.
+- `nvidia-persistenced` keeps the base GPU device initialized (needed
+  `/etc/ld.so.conf.d/nvidia.conf` added by hand — the `glx-alternative-nvidia`
+  trigger didn't create it, so `libnvidia-cfg.so.1` wasn't found despite
+  existing on disk)
+- Custom `nvidia-uvm-init.service` (oneshot) creates `/dev/nvidia-uvm` +
+  `/dev/nvidia-uvm-tools` at boot — no udev rule does this automatically on
+  this system, and those devices are required for CUDA compute (not created
+  just by `nvidia-smi`/display use)
+
+**CT 170 side** (`/etc/pve/lxc/170.conf`, **outside Terraform state** — must be
+re-added by hand if the container is ever recreated):
+
+```
+lxc.cgroup2.devices.allow: c 195:0 rwm      # nvidia0
+lxc.cgroup2.devices.allow: c 195:255 rwm    # nvidiactl
+lxc.cgroup2.devices.allow: c 235:0 rwm      # nvidia-uvm
+lxc.cgroup2.devices.allow: c 235:1 rwm      # nvidia-uvm-tools
+lxc.mount.entry: /dev/nvidia0 dev/nvidia0 none bind,optional,create=file
+lxc.mount.entry: /dev/nvidiactl dev/nvidiactl none bind,optional,create=file
+lxc.mount.entry: /dev/nvidia-uvm dev/nvidia-uvm none bind,optional,create=file
+lxc.mount.entry: /dev/nvidia-uvm-tools dev/nvidia-uvm-tools none bind,optional,create=file
+```
+
+Verify from the host: `pct exec 170 -- nvidia-smi` (once the matching NVIDIA
+userspace driver is installed inside the container — driver **version must
+match the host exactly**, Phase C).
+
+## Monitoring
+
+Node-exporter scraped by Prometheus at `10.0.1.170:9100` (job:
+`lxc-node-exporter`) once online. Promtail ships system logs to Loki.
