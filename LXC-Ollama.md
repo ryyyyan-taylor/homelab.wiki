@@ -9,8 +9,9 @@
 | GPU | NVIDIA GeForce GTX 1650 (4GB), bind-mounted from the Proxmox host |
 | Auto-start | Disabled (`start_on_boot = false`) — protects RAM reserved for Talos |
 
-**Status: Ollama running, GPU-accelerated.** Open WebUI (Phase E) not yet
-deployed — see `PLAN.md` in the main repo, Local LLM section.
+**Status: Ollama running, GPU-accelerated, chat UI live.** See
+[Open WebUI](App-Open-WebUI) and `PLAN.md` in the main repo, Local LLM
+section.
 
 | | |
 |---|---|

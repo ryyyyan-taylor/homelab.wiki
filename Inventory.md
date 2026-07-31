@@ -74,7 +74,7 @@ IP convention: containers use `10.0.1.<CT ID>` (e.g. CT 152 → `10.0.1.152`).
 | 153 | terraria | `10.0.1.153` | Terraria server | Internet-exposed TCP 7777 |
 | 160 | pi-hole | `10.0.1.160` | DNS + ad-blocking | Host networking on :53 |
 | 161 | network | `10.0.1.161` | Tailscale subnet router | Privileged LXC; advertises `10.0.1.0/24` |
-| 170 | ollama | `10.0.1.170` | Local LLM (Ollama, GPU) | Unprivileged; GTX 1650 bind-mounted from host; API on `:11434` — see [Ollama](LXC-Ollama) |
+| 170 | ollama | `10.0.1.170` | Local LLM (Ollama, GPU) | Unprivileged; GTX 1650 bind-mounted from host; API on `:11434` restricted via in-container nftables — see [Ollama](LXC-Ollama) |
 
 ---
 
@@ -126,6 +126,7 @@ All services below are deployed via ArgoCD (app-of-apps pattern). Source of trut
 | 16 | uptime-kuma | `uptime-kuma` | Synthetic uptime checks for all services |
 | 17 | homepage | `homepage` | Dashboard landing page at `lab.ryantaylor.tech` |
 | 1 | argocd-image-updater | `argocd` | Watches image registries and auto-updates app image tags |
+| 23 | open-webui | `open-webui` | Chat UI for local LLM (Ollama on CT 170) |
 
 ### cert-manager
 
@@ -176,6 +177,7 @@ All services below are deployed via ArgoCD (app-of-apps pattern). Source of trut
 | Storage path | `/opt/local-path-provisioner` on each node |
 | Notes | Patched via Kustomize to set `storageclass.kubernetes.io/is-default-class: "true"` |
 | Known gotcha | Talos requires `pod-security.kubernetes.io/enforce: privileged` label on `local-path-storage` namespace — the helper pod uses hostPath volumes which `baseline` policy forbids |
+| Known gotcha | Memory limit was originally `32Mi` — too tight, caused chronic OOMKilling (2436 restarts over 64 days) that silently blocked new PVCs from binding cluster-wide. Raised to `64Mi` limit / `32Mi` request (CPU `10m`/`200m`). |
 
 ### Authentik
 
@@ -353,6 +355,21 @@ kubectl exec -n ntfy deploy/ntfy -- ntfy access <username> homelab-alerts read-w
 | Image | `traefik/whoami:latest` |
 | Purpose | Verifies end-to-end SSO: Traefik → Authentik forward-auth → authenticated response with `X-Authentik-*` headers |
 | Middleware | `authentik-forwardauth` (Traefik namespace, cross-namespace reference) |
+
+### Open WebUI
+
+| | |
+|---|---|
+| Namespace | `open-webui` |
+| URL | `https://chat.lab.ryantaylor.tech` |
+| Image | `ghcr.io/open-webui/open-webui:0.11.0` |
+| Backend | Ollama on CT 170 (`OLLAMA_BASE_URL=http://10.0.1.170:11434`) |
+| Auth | `authentik-forwardauth` middleware + `WEBUI_AUTH_TRUSTED_EMAIL_HEADER`/`WEBUI_AUTH_TRUSTED_NAME_HEADER` env vars for auto-login |
+| Storage | 5Gi PVC on `local-path` at `/app/backend/data` |
+| Resources | req `cpu 200m / mem 1Gi`, lim `cpu 2 / mem 2Gi` — revised up after an OOMKill loading the default embedding model on first boot |
+| Secrets | `WEBUI_SECRET_KEY` via KSOPS |
+
+See [Open WebUI](App-Open-WebUI) for full details.
 
 ---
 

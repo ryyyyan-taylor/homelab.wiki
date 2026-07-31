@@ -31,6 +31,7 @@
 - [whoami](App-whoami)
 - [Homelab Dash](App-Dash)
 - [Semaphore](App-Semaphore)
+- [Open WebUI](App-Open-WebUI)
 
 ## Reference
 - [Secrets & Keys](Secrets)
