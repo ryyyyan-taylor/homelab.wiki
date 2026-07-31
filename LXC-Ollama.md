@@ -17,7 +17,7 @@ section.
 |---|---|
 | Ollama version | 0.32.5 |
 | API | `http://10.0.1.170:11434` — unauthenticated at the app layer, restricted at the network layer via `nftables` inside the container to the k8s pod CIDR, Talos node IPs, and Tailscale |
-| Models | `qwen2.5:3b`, `llama3.2:3b`, `nomic-embed-text` |
+| Models | `qwen2.5:3b`, `llama3.2:3b`, `nomic-embed-text`, `qwen2.5-coder:3b` |
 | Verified | `nvidia-smi` shows `llama-server` using 2134MiB/4096MiB VRAM during generation — confirmed GPU-resident, not CPU fallback |
 
 ## Architecture
@@ -85,9 +85,15 @@ have `firewall=true` set on their NICs; turning on the cluster-wide switch to
 restrict just this one container would have made the entire Kubernetes
 cluster's networking subject to firewall evaluation too. The in-container
 ruleset achieves the same restriction with zero blast radius elsewhere:
-allows tcp/11434 from the k8s pod CIDR, the 3 Talos node IPs, and the
-Tailscale CGNAT range; rejects everything else on that port only. SSH and
-everything else is untouched.
+allows tcp/11434 from the k8s pod CIDR, the 3 Talos node IPs, the Tailscale
+CGNAT range, and (as of the Aider setup) `ryan-desktop`'s direct LAN IP;
+rejects everything else on that port only. SSH and everything else is
+untouched.
+
+Reaching this from `ryan-desktop` was originally meant to go through
+Tailscale (already allow-listed) rather than needing a dedicated LAN-IP
+entry — see [Aider](#aider--local-coding-assistant) below for why that
+didn't work and what's actually in place instead.
 
 **Gotcha (fixed):** the original ruleset had no explicit rule for loopback,
 so `ollama run`/`ollama list` (the CLI itself talks to `127.0.0.1:11434`)
@@ -100,13 +106,36 @@ breaking local troubleshooting and Ansible's own health check. Fixed with
 Node-exporter scraped by Prometheus at `10.0.1.170:9100` (job:
 `lxc-node-exporter`) once online. Promtail ships system logs to Loki.
 
+## Aider — local coding assistant
+
+[Aider](https://aider.chat) runs on `ryan-desktop` (not in the cluster),
+pointed at `qwen2.5-coder:3b` on this LXC. Local-only config
+(`.env`/`.aider.conf.yml` in the main repo root, gitignored — personal
+dev-tool preference, not shared infra).
+
+**Getting `ryan-desktop` to reach the API** turned out not to be simple.
+Tailscale seemed like the obvious answer (its CGNAT range is already
+allow-listed on the firewall above), but `ryan-desktop` is *also already on
+the same physical LAN* as this LXC. Enabling `--accept-routes` made it
+prefer the tailscale-advertised route over its own direct LAN interface for
+*all* of `10.0.1.0/24`, not just this one destination — and CT 161's subnet
+router doesn't NAT what it forwards, so return traffic from non-tailnet LAN
+devices (like this LXC) has nowhere to go. Broke `ryan-desktop`'s SSH access
+to the Proxmox host itself as a side effect. Reverted immediately. Full
+writeup: `PLAN.md` Known Issues, "CT161 subnet router doesn't NAT forwarded
+traffic."
+
+**What's actually in place:** `ryan-desktop`'s LAN IP allow-listed directly
+in the firewall ruleset above. Simpler, works immediately, only real
+downside is it's DHCP-dynamic (needs updating if the router ever reassigns
+it).
+
 ## Known issue: LDAP/`rt` user access broken
 
-`sssd` is installed and running, but the LDAP bind password in
-`ansible/inventory/group_vars/all/secrets.sops.yaml` doesn't match what
-Authentik's LDAP outpost currently accepts (`ldapwhoami` → `Invalid
-credentials (49)`) — likely rotated in Authentik without updating the secret.
-This affects every LXC using that secret, not just this one; CT 170 just
-happened to be the one that surfaced it (fresh container, never had `sssd`
-run before). Root SSH access works fine in the meantime. Needs the real
-current password from Authentik to fix.
+The original password mismatch is fixed (the `ldap-bind` service account
+didn't exist in Authentik post-rebuild at all — recreated it, updated the
+secret, verified via direct `ldapsearch`). A **second, deeper** problem
+remains open: `sssd` still can't resolve LDAP users even with the correct
+credential — a rootDSE incompatibility between `sssd` and Authentik's
+LDAP outpost. Full diagnosis in `PLAN.md` Known Issues. Root SSH access
+works fine in the meantime.
