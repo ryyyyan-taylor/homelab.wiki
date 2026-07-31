@@ -15,7 +15,7 @@ deployed — see `PLAN.md` in the main repo, Local LLM section.
 | | |
 |---|---|
 | Ollama version | 0.32.5 |
-| API | `http://10.0.1.170:11434` (unauthenticated — LAN-restriction is Phase D, not yet applied) |
+| API | `http://10.0.1.170:11434` — unauthenticated at the app layer, restricted at the network layer via `nftables` inside the container to the k8s pod CIDR, Talos node IPs, and Tailscale |
 | Models | `qwen2.5:3b`, `llama3.2:3b`, `nomic-embed-text` |
 | Verified | `nvidia-smi` shows `llama-server` using 2134MiB/4096MiB VRAM during generation — confirmed GPU-resident, not CPU fallback |
 
@@ -73,6 +73,20 @@ lxc.mount.entry: /dev/nvidia-uvm-tools dev/nvidia-uvm-tools none bind,optional,c
 Verify from the host: `pct exec 170 -- nvidia-smi` (once the matching NVIDIA
 userspace driver is installed inside the container — driver **version must
 match the host exactly**, Phase C).
+
+## API network restriction
+
+Ollama's API has no authentication, so port 11434 is restricted at the
+network layer via `nftables` running *inside* CT170 (installed/configured by
+the `ollama` Ansible role) — not Proxmox's LXC firewall. Proxmox's firewall
+subsystem is currently a global no-op on this host, and all 3 Talos VMs also
+have `firewall=true` set on their NICs; turning on the cluster-wide switch to
+restrict just this one container would have made the entire Kubernetes
+cluster's networking subject to firewall evaluation too. The in-container
+ruleset achieves the same restriction with zero blast radius elsewhere:
+allows tcp/11434 from the k8s pod CIDR, the 3 Talos node IPs, and the
+Tailscale CGNAT range; rejects everything else on that port only. SSH and
+everything else is untouched.
 
 ## Monitoring
 
