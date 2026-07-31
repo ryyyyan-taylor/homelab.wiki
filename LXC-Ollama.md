@@ -89,6 +89,12 @@ allows tcp/11434 from the k8s pod CIDR, the 3 Talos node IPs, and the
 Tailscale CGNAT range; rejects everything else on that port only. SSH and
 everything else is untouched.
 
+**Gotcha (fixed):** the original ruleset had no explicit rule for loopback,
+so `ollama run`/`ollama list` (the CLI itself talks to `127.0.0.1:11434`)
+got silently rejected by the same reject rule meant for external traffic —
+breaking local troubleshooting and Ansible's own health check. Fixed with
+`iifname "lo" accept` before the port restriction.
+
 ## Monitoring
 
 Node-exporter scraped by Prometheus at `10.0.1.170:9100` (job:
