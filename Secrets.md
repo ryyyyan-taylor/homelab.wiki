@@ -15,6 +15,7 @@ All secrets are SOPS-encrypted with age. Never commit plaintext secrets.
 | Grafana/Prometheus secrets | `monitoring-config/monitoring-secrets.sops.yaml` | Grafana admin password |
 | Alertmanager config | `monitoring-config/alertmanager-config.sops.yaml` | ntfy token + routing |
 | Dash SSH key | `dash/dash-ssh` Secret (not in repo — create manually) | SSH private key for Shell tab terminal connections; optional — pod starts without it |
+| Music bot secrets | `music-bot-config/music-bot-secret.sops.yaml` | Lavalink password, Spotify Client ID/Secret + refresh token, Discord bot token/guild ID |
 
 ## SOPS Pattern
 

@@ -32,6 +32,7 @@
 - [Homelab Dash](App-Dash)
 - [Semaphore](App-Semaphore)
 - [Open WebUI](App-Open-WebUI)
+- [Discord Music Bot](App-Music-Bot)
 
 ## Reference
 - [Secrets & Keys](Secrets)
