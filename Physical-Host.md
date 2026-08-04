@@ -33,6 +33,36 @@ slabtop -sc -o | head -15               # kmalloc-rnd-10-* dominating = confirme
 
 **Recovery:** shut down VMs cleanly, reboot host, verify slab returns to <500 MB before restarting VMs.
 
+**LXC console fails with "authentication request failed" after a PVE major-version upgrade**
+
+After upgrading Proxmox to 9.x, opening any LXC's console (xterm.js, the
+default) fails immediately:
+
+```
+TASK ERROR: command '/usr/bin/termproxy <port> --path /vms/<ctid> --perm VM.Console --vncticket-endpoint --verify-port --ticket-fd 6 -- /usr/bin/dtach -A /var/run/dtach/vzctlconsole<ctid> -r winch -z lxc-console -n <ctid> -e -1' failed: exit code 1
+```
+
+with `authentication request failed` in the task log (`/var/log/pve/tasks/`,
+not `journalctl`). QEMU VM consoles (noVNC) are unaffected — they use a
+different code path entirely. `--vncticket-endpoint --verify-port` is a new
+termproxy flag pair added for LXC consoles in PVE 9; the ticket-verification
+callback it makes is what's broken, not `dtach`/`lxc-console` themselves
+(confirmed: running the inner `dtach ... lxc-console` command directly as
+root works fine — only termproxy's own auth step fails).
+
+Restarting `pvedaemon`/`pveproxy`/`pvestatd` and clearing browser cache do
+**not** fix this — it's broken package content from the upgrade, not stale
+runtime state or a client-side cache issue.
+
+**Fix:** reinstall the packages that own the API/ticket-verification layer:
+
+```bash
+apt install --reinstall pve-manager proxmox-widget-toolkit libpve-http-server-perl
+```
+
+This briefly restarts `pveproxy`/`pvedaemon` (short web UI blip, no VM/LXC
+impact). Confirmed working after the PVE 9.0.11 → 9.2.0 upgrade.
+
 ## Rules
 
 - Never install services directly on the Proxmox host — use a dedicated LXC.
