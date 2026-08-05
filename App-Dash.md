@@ -70,7 +70,7 @@ ClusterRole `dash` grants read access to: `nodes`, `pods`, `deployments`, `nodes
 
 ## Known Gotchas
 
-**Image rollout** — the Deployment uses a pinned SHA tag (written back by ArgoCD Image Updater). A manual `kubectl rollout restart deployment/dash -n dash` is needed if Image Updater is not yet running.
+**Image rollout** — the Deployment uses a pinned SHA tag (written back by ArgoCD Image Updater; see [[Inventory#argocd-image-updater]] for the `ImageUpdater` CR it requires). A manual `kubectl rollout restart deployment/dash -n dash` is needed if the write-back hasn't landed yet.
 
 **Memory display on Proxmox tab** — Proxmox reports VM memory from the hypervisor's perspective, which includes Linux page cache. Figures will read higher than actual pod/process usage shown in the Kubernetes tab.
 
