@@ -71,7 +71,7 @@ Run `scripts/spotify-oauth-setup.py` locally (not in-cluster) against the grandf
 
 ## CI/CD
 
-`.github/workflows/music-bot.yaml` builds and pushes `ghcr.io/ryyyyan-taylor/homelab-music-bot:latest` on every push to `apps/music-bot/**`. ArgoCD Image Updater watches the registry for auto-deploy (same pattern as `dash`).
+`.github/workflows/music-bot.yaml` builds and pushes `ghcr.io/ryyyyan-taylor/homelab-music-bot:latest` on every push to `apps/music-bot/**`. ArgoCD Image Updater watches the `:latest` tag's digest and commits the pinned digest to `kubernetes/apps/platform/music-bot/.argocd-source-music-bot.yaml` (same pattern as `dash`) — see [[Inventory#argocd-image-updater]] for the full mechanism.
 
 ## Known Gotchas
 

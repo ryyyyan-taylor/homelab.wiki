@@ -62,7 +62,7 @@ Both secrets are deployed by the `dash-config` ArgoCD app (wave 18) via KSOPS, b
 
 ## CI/CD
 
-GitHub Actions (`.github/workflows/dash.yaml`) builds and pushes the image to `ghcr.io/ryyyyan-taylor/homelab-dash:latest` on every push to `apps/dash/**`. ArgoCD Image Updater watches the registry and commits the new image SHA back to the repo, triggering an automatic rollout.
+GitHub Actions (`.github/workflows/dash.yaml`) builds and pushes the image to `ghcr.io/ryyyyan-taylor/homelab-dash:latest` on every push to `apps/dash/**`. ArgoCD Image Updater watches the `:latest` tag's digest and commits the pinned digest to `kubernetes/apps/platform/dash/.argocd-source-dash.yaml`, triggering an automatic rollout — see [[Inventory#argocd-image-updater]] for the full mechanism.
 
 ## RBAC
 
