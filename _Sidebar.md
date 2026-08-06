@@ -23,6 +23,7 @@
 - [Authentik](App-Authentik)
 - [kube-prometheus-stack](App-Prometheus)
 - [metrics-server](App-Metrics-Server)
+- [descheduler](App-Descheduler)
 - [Loki](App-Loki)
 - [Promtail](App-Promtail)
 - [ntfy](App-ntfy)

@@ -5,8 +5,8 @@
 | VM ID | Hostname | IP | Role | vCPU | RAM | Disk |
 |---|---|---|---|---|---|---|
 | 200 | `talos-cp-200` | `10.0.1.200` | control-plane | 2 | 6 GB | 40 GB on `ssd` |
-| 201 | `talos-wk-201` | `10.0.1.201` | worker | 4 | 4 GB | 60 GB on `ssd` |
-| 202 | `talos-wk-202` | `10.0.1.202` | worker | 4 | 4 GB | 60 GB on `ssd` |
+| 201 | `talos-wk-201` | `10.0.1.201` | worker | 4 | 6 GB | 60 GB on `ssd` |
+| 202 | `talos-wk-202` | `10.0.1.202` | worker | 4 | 6 GB | 60 GB on `ssd` |
 
 ## Versions
 
@@ -31,9 +31,11 @@ Talos cluster secrets are age-encrypted at `kubernetes/talos/secrets.sops.yaml`.
 - After applying, a reboot is required for kubelet to re-register under the new name
 - Delete the old stale node with `kubectl delete node <old-name>` after it rejoins
 
-**Control plane memory**
+**No VM should use memory ballooning**
 
-Do not use memory ballooning on the control-plane VM. When ballooned to the floor (2 GB) under kube-prometheus-stack load, kube-apiserver OOMs in a Go runtime crash loop. Set `dedicated = 4096` (no `floating`) in Terraform.
+Talos doesn't run a Proxmox guest agent, so ballooned memory never actually reports real usage back to the host — it just sits pinned at the `dedicated` floor and the `floating` ceiling is never reached. Control plane hit this first: ballooned to its 2 GB floor under kube-prometheus-stack load, kube-apiserver OOMed in a Go runtime crash loop. Fixed by dropping `floating` and setting `dedicated = 4096` (later raised to 6144).
+
+Both workers hit the identical failure 2026-08-05/06 — pinned at their 4 GB floor with under 150 MB free inside the guest, causing cascading pod OOMs (`cannot start a stopped process` / `procReady not received` containerd errors) that took down nearly every pod on whichever worker got the load spike first. All 3 VMs now run with a fixed `dedicated` memory value and no `floating` block in Terraform.
 
 **Worker unreachable taints after restart**
 
