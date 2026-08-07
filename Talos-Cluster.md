@@ -50,9 +50,17 @@ Check for taints with: `kubectl get nodes -o json | jq '.items[] | {name: .metad
 
 **Proxmox host kernel slab leak (OOM kill risk)**
 
-Heavy Kubernetes networking churn — Flannel restarts, kube-proxy restarts, iptables cycling — causes `kmalloc-rnd-10-*` slab memory to accumulate in `SUnreclaim` on the Proxmox host kernel. This is **unreclaimable** and will not shrink while the host is running. Once swap saturates the kernel OOM killer fires on KVM processes, shutting down VMs.
+`SUnreclaim` on the Proxmox host kernel grows linearly at ~270–400 MB/h. It is **unreclaimable** and will not shrink while the host is running. Once swap saturates the kernel OOM killer fires on KVM processes, shutting down VMs.
+
+Root cause (confirmed 2026-08-07): the kernel io_uring iovec cleanup leak, [CVE-2026-23259](https://nvd.nist.gov/vuln/detail/cve-2026-23259) — `io_req_rw_cleanup()` can exit with an allocated iovec that fails insertion into `rw_cache` and is never freed. It is fired by QEMU's `aio=io_uring` on the Talos VM disks; each leak is a 16 KB allocation via `iovec_from_user` → `__io_import_iovec` → `io_submit_sqes`.
+
+**Fix: `aio = "threads"` on all VM disks** (set in `terraform/talos-vms.tf`). `aio=native` is not usable because the disks run `cache=writeback`, which needs O_DIRECT. The change only takes effect on VM **stop/start**, not a guest-level reboot. The upstream kernel fix landed ~6.18, but this host is pinned to `6.14.11-9-pve` for the NVIDIA driver, so the kernel cannot simply be upgraded.
+
+> An earlier (2026-05) diagnosis blamed Flannel/kube-proxy restart churn. That was **not** the driver — the leak grows at a constant rate with zero pod restarts.
 
 Diagnosis: `free -h` shows near-zero available memory; `grep SUnreclaim /proc/meminfo` shows GBs consumed; `ps -eo rss,comm --sort=-rss | head -10` shows KVM processes with low RSS (the memory is in kernel slab, not process RSS).
+
+Note the leak is **invisible in `/proc/slabinfo`** — only ~1.2 GB of 8.5 GB was accounted there, because allocations >8 KB bypass slab caches via `__kmalloc_large_node` and go to the page allocator while still being charged to `SUnreclaim`. To identify such a leaker, use ftrace: enable `events/kmem/kmalloc` with filter `bytes_req > 8192` and `options/stacktrace`, then match allocated pointers against `kfree` over a window to separate leaked from in-flight allocations.
 
 Recovery: cleanly shut down all VMs (`qm shutdown 200 201 202 --timeout 60`), reboot the host, verify slab is sane (`grep -E "^Slab|SUnreclaim" /proc/meminfo` should be <500 MB), then bring VMs back up.
 
