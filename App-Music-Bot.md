@@ -85,6 +85,8 @@ Run `scripts/spotify-oauth-setup.py` locally (not in-cluster) against the grandf
 
 **No queue persistence (by design)** — in-memory per-guild queue resets on pod restart. Confirmed: restarting mid-queue reconnects cleanly with an empty queue, no crash loop.
 
+**Plugin jars are cached, not re-downloaded** — `/opt/Lavalink/plugins` is a `local-path` PVC seeded by a `fetch-plugins` initContainer from the plugins' GitHub release assets (idempotent — skips files already present). This replaced downloading from `maven.lavalink.dev` via Lavalink's built-in `lavalink.plugins` downloader on every pod restart, which crash-looped the pod during a 2026-08-08 outage of that host (the liveness probe kept killing the pod mid-download before it could bind port 2333). Liveness `initialDelaySeconds`/`failureThreshold` were also relaxed to tolerate a slow cold boot.
+
 ## Out of Scope (v1)
 
 - Deezer as an audio source — LavaSrc's Deezer support needs a DRM master decryption key that isn't officially distributed; not something to source.
