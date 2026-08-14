@@ -122,8 +122,8 @@ prefer the tailscale-advertised route over its own direct LAN interface for
 router doesn't NAT what it forwards, so return traffic from non-tailnet LAN
 devices (like this LXC) has nowhere to go. Broke `ryan-desktop`'s SSH access
 to the Proxmox host itself as a side effect. Reverted immediately. Full
-writeup: `PLAN.md` Known Issues, "CT161 subnet router doesn't NAT forwarded
-traffic."
+writeup: `docs/known-issues.md` in the main repo, "CT161 subnet router
+doesn't NAT forwarded traffic."
 
 **What's actually in place:** `ryan-desktop`'s LAN IP allow-listed directly
 in the firewall ruleset above. Simpler, works immediately, only real
@@ -137,5 +137,5 @@ didn't exist in Authentik post-rebuild at all — recreated it, updated the
 secret, verified via direct `ldapsearch`). A **second, deeper** problem
 remains open: `sssd` still can't resolve LDAP users even with the correct
 credential — a rootDSE incompatibility between `sssd` and Authentik's
-LDAP outpost. Full diagnosis in `PLAN.md` Known Issues. Root SSH access
-works fine in the meantime.
+LDAP outpost. Full diagnosis in `docs/known-issues.md` in the main repo.
+Root SSH access works fine in the meantime.
