@@ -17,7 +17,7 @@ Discord Gateway (websocket)
       │
       ▼
 Bot pod (discord.py + Wavelink)  ──ws (Lavalink protocol)──►  Lavalink pod
-  slash commands:                                              (LavaSrc + youtube-plugin)
+  slash commands:                                              (LavaSrc: spotify + ytdlp)
   /play /skip /pause /resume /queue /leave                          │
       │                                              ┌───────────────┴───────────────┐
       ▼                                              ▼                               ▼
