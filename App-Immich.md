@@ -1,8 +1,15 @@
-# Immich (Photos)
+# Immich (Photos) — Decommissioned 2026-09-09
+
+Torn down due to lack of use; the dedicated 1TB drive backing its library
+was detached and freed for other purposes. Left as a historical record of
+how it was built — everything below (namespace, ArgoCD apps, Postgres,
+secrets, IngressRoute) has been removed from the cluster, and the Talos
+`UserVolumeConfig` + drive passthrough described in this page no longer
+exist. See [Storage](Storage) for the drive's current (detached) state.
 
 | | |
 |---|---|
-| Namespace | `photos` |
+| Namespace | `photos` (deleted) |
 | URL | `https://photos.lab.ryantaylor.tech` |
 | Chart | `immich-charts` 0.12.0 (`https://immich-app.github.io/immich-charts`), app `v2.6.3` |
 | Components | `immich-server`, `immich-machine-learning`, `immich-valkey` — separate Deployments, release name `immich` |

@@ -5,7 +5,7 @@
 | VM ID | Hostname | IP | Role | vCPU | RAM | Disk |
 |---|---|---|---|---|---|---|
 | 200 | `talos-cp-200` | `10.0.1.200` | control-plane | 2 | 6 GB | 40 GB on `ssd` |
-| 201 | `talos-wk-201` | `10.0.1.201` | worker | 4 | 6 GB | 60 GB on `ssd`; plus whole-disk passthrough of the 1TB Immich photos drive (`/var/mnt/photos`) — see [Immich](App-Immich) |
+| 201 | `talos-wk-201` | `10.0.1.201` | worker | 4 | 6 GB | 60 GB on `ssd` |
 | 202 | `talos-wk-202` | `10.0.1.202` | worker | 4 | 6 GB | 60 GB on `ssd` |
 
 ## Versions

@@ -42,7 +42,6 @@ Single-node Proxmox host running a Talos Kubernetes cluster and several LXC cont
 | [whoami](App-whoami) | `whoami` | `https://whoami.lab.ryantaylor.tech` |
 | [Homelab Dash](App-Dash) | `dash` | `https://dash.lab.ryantaylor.tech` |
 | [Discord Music Bot](App-Music-Bot) | `music-bot` | — (Discord bot, no web URL) |
-| [Immich (Photos)](App-Immich) | `photos` | `https://photos.lab.ryantaylor.tech` |
 
 ## Reference
 
