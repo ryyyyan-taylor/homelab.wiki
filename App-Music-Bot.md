@@ -1,6 +1,6 @@
 # Discord Music Bot
 
-Self-hosted Discord bot: paste a Spotify link, it plays the tracklist in a voice channel via YouTube audio. Replaces the free rate-limited/feature-gated bots the friend group used before.
+Self-hosted Discord bot: paste a Spotify link, it plays the tracklist in a voice channel via Deezer audio (YouTube as fallback). Replaces the free rate-limited/feature-gated bots the friend group used before.
 
 | | |
 |---|---|
@@ -17,13 +17,13 @@ Discord Gateway (websocket)
       │
       ▼
 Bot pod (discord.py + Wavelink)  ──ws (Lavalink protocol)──►  Lavalink pod
-  slash commands:                                              (LavaSrc: spotify + ytdlp)
+  slash commands:                                              (LavaSrc: spotify + deezer + ytdlp)
   /play /skip /pause /resume /queue /leave                          │
-      │                                              ┌───────────────┴───────────────┐
-      ▼                                              ▼                               ▼
-Spotify Web API (bot's own                  Spotify Web API (LavaSrc,          YouTube (yt-dlp,
-OAuth client, playlist/                     client-credentials,                actual audio)
-album track listing)                        single-track links only)
+      │                                    ┌─────────────────────────┼───────────────────────┐
+      ▼                                    ▼                         ▼                        ▼
+Spotify Web API (bot's own      Spotify Web API (LavaSrc,     Deezer (LavaSrc,          YouTube (yt-dlp,
+OAuth client, playlist/         client-credentials,           dzisrc/dzsearch —         fallback only,
+album track listing)            single-track links only)      real audio, primary)      when Deezer has no match)
 ```
 
 Both pods run in-cluster behind a ClusterIP `Service` (`lavalink.music-bot.svc.cluster.local:2333`) — no IngressRoute, never reachable outside the cluster.
@@ -61,9 +61,20 @@ Guild-scoped registration (instant), not global — global registration takes up
 
 | Secret | Namespace | SOPS source | Content |
 |---|---|---|---|
-| `music-bot-secret` | `music-bot` | `music-bot-config/music-bot-secret.sops.yaml` | `lavalink-password`, `spotify-client-id`, `spotify-client-secret`, `spotify-refresh-token`, `discord-bot-token`, `discord-guild-id` |
+| `music-bot-secret` | `music-bot` | `music-bot-config/music-bot-secret.sops.yaml` | `lavalink-password`, `spotify-client-id`, `spotify-client-secret`, `spotify-refresh-token`, `discord-bot-token`, `discord-guild-id`, `deezer-arl`, `deezer-master-decryption-key` |
 
 `music-bot-config` (namespace + secrets) deploys at sync-wave 24, `music-bot` (Lavalink + bot Deployments/Service) at wave 25.
+
+### Deezer setup (one-time, and periodically)
+
+Both `deezer-arl` and `deezer-master-decryption-key` are reverse-engineered values — neither Deezer nor LavaSrc publishes or distributes them, so they can't be auto-filled here. Get them yourself and set them with `sops edit kubernetes/apps/platform/music-bot-config/music-bot-secret.sops.yaml`:
+
+- **`arl`** — a Deezer account's session cookie. **Use a burner account, not a personal one.** This is a real login session doing automated, bot-driven streaming, which is exactly the pattern Deezer's abuse detection looks for — there's no way to make this fully safe, only lower the cost when the account eventually gets flagged. A free account is enough (see `formats` below); no need to risk a Premium one.
+- **`masterDecryptionKey`** — the AES key LavaSrc needs to decrypt Deezer's stream chunks. Deliberately not documented by the LavaSrc project itself; search their issues/community for it.
+
+`formats` in the Lavalink ConfigMap is capped at `[MP3_128, MP3_64]` (free-tier quality) on purpose — FLAC/320/256/AAC_64 require a Premium account on the `arl`, and there's no reason to tie a paid subscription to an account that might get banned.
+
+`arl` cookies expire (observed ~90 days) — if Deezer tracks stop resolving and fall through to the `ytsearch` fallback, generate a fresh one.
 
 ### Spotify OAuth setup (one-time)
 
@@ -89,6 +100,5 @@ Run `scripts/spotify-oauth-setup.py` locally (not in-cluster) against the grandf
 
 ## Out of Scope (v1)
 
-- Deezer as an audio source — LavaSrc's Deezer support needs a DRM master decryption key that isn't officially distributed; not something to source.
 - Queue persistence, multi-server support.
 - Web UI for queue control — stretch goal, not built.
