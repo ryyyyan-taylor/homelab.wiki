@@ -35,6 +35,7 @@
 - [Semaphore](App-Semaphore)
 - [Open WebUI](App-Open-WebUI)
 - [Discord Music Bot](App-Music-Bot)
+- [Spotify Tool](App-Spotify-Tool)
 
 ## Reference
 - [Secrets & Keys](Secrets)
