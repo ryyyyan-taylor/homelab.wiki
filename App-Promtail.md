@@ -35,6 +35,6 @@ Two Promtail deployments ship logs to [Loki](App-Loki): a cluster DaemonSet and 
 | Scope | Paths |
 |---|---|
 | All LXCs | `/var/log/*.log`, `/var/log/syslog` |
-| Game servers | `/home/*/log/*.log` (LGSM console logs), `/home/*/serverfiles/logs/*.log` (Minecraft game logs) |
+| Game servers | `/home/*/log/*.log` (LGSM console logs), `/home/*/serverfiles/logs/*.log` (Minecraft game logs), `/home/*/serverfiles/factorio-current.log` (Factorio game log) |
 
 Game server log paths are set via `group_vars/game_servers/vars.yml`.

@@ -20,6 +20,7 @@ Single-node Proxmox host running a Talos Kubernetes cluster and several LXC cont
 | [Minecraft](LXC-Minecraft) | 152 | `10.0.1.152` | Game server |
 | [Terraria](LXC-Terraria) | 153 | `10.0.1.153` | Game server |
 | [Corekeeper](LXC-Corekeeper) | 151 | `10.0.1.151` | Game server |
+| [Factorio](LXC-Factorio) | 154 | `10.0.1.154` | Game server |
 
 ## Kubernetes Platform Apps
 

@@ -11,6 +11,7 @@
 - [Minecraft](LXC-Minecraft)
 - [Terraria](LXC-Terraria)
 - [Corekeeper](LXC-Corekeeper)
+- [Factorio](LXC-Factorio)
 - [Ollama](LXC-Ollama)
 
 ## Kubernetes Apps

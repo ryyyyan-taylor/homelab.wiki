@@ -46,7 +46,7 @@ IP convention: containers use `10.0.1.<CT ID>` (e.g. CT 152 → `10.0.1.152`).
 | Pool | Type | Used by | Notes |
 |---|---|---|---|
 | `data` | LVM-thin (`pve` VG) | All LXCs | ~58 GB |
-| `ssd-1` | LVM-thin | Talos VM disks | Intel 2500 Pro SSD; ~219 GB |
+| `ssd-1` | LVM-thin | Talos VM disks; Factorio LXC rootfs (CT 154) | Intel 2500 Pro SSD; ~219 GB |
 | `ssd-2` | LVM-thin (not yet provisioned) | Future backups / redundancy | Intel 2500 Pro SSD; LVM VG must be created before adding as Proxmox storage |
 | `old-hdd` | Directory | — | Filesystem mount only; not a Proxmox storage pool |
 
@@ -72,6 +72,7 @@ IP convention: containers use `10.0.1.<CT ID>` (e.g. CT 152 → `10.0.1.152`).
 | 151 | corekeeper | `10.0.1.151` | Corekeeper game server | Internet-exposed (port TBD) |
 | 152 | minecraft | `10.0.1.152` | Minecraft server | Internet-exposed TCP 25565 |
 | 153 | terraria | `10.0.1.153` | Terraria server | Internet-exposed TCP 7777 |
+| 154 | factorio | `10.0.1.154` | Factorio server (Space Age) | Internet-exposed UDP 34197; LinuxGSM `fctrserver`; rootfs on `ssd-1`; 2 cores / 4 GB — see [Factorio](LXC-Factorio) |
 | 160 | pi-hole | `10.0.1.160` | DNS + ad-blocking | Host networking on :53 |
 | 161 | network | `10.0.1.161` | Tailscale subnet router | Privileged LXC; advertises `10.0.1.0/24` |
 | 170 | ollama | `10.0.1.170` | Local LLM (Ollama, GPU) | Unprivileged; GTX 1650 bind-mounted from host; API on `:11434` restricted via in-container nftables — see [Ollama](LXC-Ollama) |
@@ -219,7 +220,7 @@ All services below are deployed via ArgoCD (app-of-apps pattern). Source of trut
 | Alertmanager config | `monitoring/alertmanager-config` Secret (SOPS: `monitoring-config/alertmanager-config.sops.yaml`) |
 | Alertmanager destination | ntfy at `http://ntfy.ntfy.svc.cluster.local/homelab-alerts`, topic `homelab-alerts` |
 | Proxmox host scrape | `10.0.1.135:9100` — job `proxmox-host-node-exporter` |
-| LXC scrape targets | 10.0.1.151–153, 160–161 on port 9100 — job `lxc-node-exporter` |
+| LXC scrape targets | 10.0.1.151–154, 160–161 on port 9100 — job `lxc-node-exporter` |
 | Disabled monitors | kubeScheduler, kubeControllerManager, kubeEtcd, kubeProxy (Talos doesn't expose these) |
 | LXC alert rules | `monitoring-config/lxc-alerts.yaml` — fires on: node_exporter unreachable >5m, disk >90%, memory >90% |
 | Known gotcha | `ServerSideApply=true` required — chart installs many CRDs that would conflict with ArgoCD's default 3-way merge |
@@ -301,12 +302,12 @@ kubectl exec -n ntfy deploy/ntfy -- ntfy access <username> homelab-alerts read-w
 |---|---|
 | Version | 3.0.0 (binary) |
 | Managed by | Ansible `base` role |
-| Installed on | All LXCs: CT 151–153, 160–161 |
+| Installed on | All LXCs: CT 151–154, 160–161, 170 |
 | Config | `/etc/promtail/config.yml` (template: `ansible/roles/base/templates/promtail-config.yml.j2`) |
 | Loki target | `http://loki.lab.ryantaylor.tech/loki/api/v1/push` |
 | Labels | `job: lxc`, `host: <hostname>` (system logs); `job: game_server`, `host: <hostname>` (game logs) |
 | Log paths (all LXCs) | `/var/log/*.log`, `/var/log/syslog` |
-| Log paths (game servers) | `/home/*/log/*.log` (LGSM console logs), `/home/*/serverfiles/logs/*.log` (Minecraft game logs) — set via `group_vars/game_servers/vars.yml` |
+| Log paths (game servers) | `/home/*/log/*.log` (LGSM console logs), `/home/*/serverfiles/logs/*.log` (Minecraft game logs), `/home/*/serverfiles/factorio-current.log` (Factorio game log) — set via `group_vars/game_servers/vars.yml` |
 
 ### Homepage
 
@@ -409,6 +410,7 @@ pct exec 160 -- /usr/local/bin/pihole reloaddns
 | 151 | Corekeeper | TBD | Internet-exposed |
 | 152 | Minecraft | TCP 25565 | Internet-exposed |
 | 153 | Terraria | TCP 7777 | Internet-exposed |
+| 154 | Factorio | UDP 34197 | Internet-exposed; first UDP forward on the router — see [Factorio](LXC-Factorio) |
 
 ---
 
