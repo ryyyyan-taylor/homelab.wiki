@@ -129,6 +129,7 @@ All services below are deployed via ArgoCD (app-of-apps pattern). Source of trut
 | 1 | argocd-image-updater | `argocd` | Watches image registries and auto-updates app image tags |
 | 2 | argocd-image-updater-config | `argocd` | `ImageUpdater` CR wiring `music-bot`/`dash` annotations into the wave-1 controller |
 | 23 | open-webui | `open-webui` | Chat UI for local LLM (Ollama on CT 170) |
+| 29 | filebrowser | `filebrowser` | Quick file upload/download web UI, LAN-only, no auth |
 
 ### cert-manager
 
@@ -373,6 +374,18 @@ kubectl exec -n ntfy deploy/ntfy -- ntfy access <username> homelab-alerts read-w
 | Secrets | `WEBUI_SECRET_KEY` via KSOPS |
 
 See [Open WebUI](App-Open-WebUI) for full details.
+
+### Filebrowser
+
+| | |
+|---|---|
+| Namespace | `filebrowser` |
+| URL | `https://files.lab.ryantaylor.tech` |
+| Image | `ghcr.io/gtsteffaniak/filebrowser:v2.0.0-stable` (FileBrowser Quantum — maintained fork; original `filebrowser/filebrowser` archived 2026-09-01) |
+| Auth | `noauth` mode — LAN/Tailscale-only, no Authentik forward-auth |
+| Storage | 5Gi PVC on `local-path` at `/home/filebrowser/data` |
+
+See [Filebrowser](App-Filebrowser) for full details.
 
 ---
 

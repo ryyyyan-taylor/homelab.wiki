@@ -44,6 +44,7 @@ Single-node Proxmox host running a Talos Kubernetes cluster and several LXC cont
 | [Homelab Dash](App-Dash) | `dash` | `https://dash.lab.ryantaylor.tech` |
 | [Discord Music Bot](App-Music-Bot) | `music-bot` | — (Discord bot, no web URL) |
 | [Spotify Tool](App-Spotify-Tool) | `spotify-tool` | `https://spotify.lab.ryantaylor.tech` |
+| [Filebrowser](App-Filebrowser) | `filebrowser` | `https://files.lab.ryantaylor.tech` |
 
 ## Reference
 

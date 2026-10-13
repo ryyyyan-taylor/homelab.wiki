@@ -39,6 +39,7 @@ All Kubernetes platform services are deployed via ArgoCD (app-of-apps pattern). 
 | 17 | homepage | `homepage` | Dashboard at `lab.ryantaylor.tech` |
 | 18 | dash-config | `dash` | Namespace + Proxmox API token secret |
 | 19 | dash | `dash` | Custom Proxmox + k8s dashboard (Go + Svelte) |
+| 29 | filebrowser | `filebrowser` | Quick file upload/download web UI, LAN-only, no auth |
 
 ## Secrets Pattern
 

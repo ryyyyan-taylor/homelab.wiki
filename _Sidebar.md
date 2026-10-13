@@ -36,6 +36,7 @@
 - [Open WebUI](App-Open-WebUI)
 - [Discord Music Bot](App-Music-Bot)
 - [Spotify Tool](App-Spotify-Tool)
+- [Filebrowser](App-Filebrowser)
 
 ## Reference
 - [Secrets & Keys](Secrets)
