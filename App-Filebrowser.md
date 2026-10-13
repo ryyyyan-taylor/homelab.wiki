@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Namespace | `filebrowser` |
-| Image | `ghcr.io/gtsteffaniak/filebrowser:v2.0.0-stable` (FileBrowser Quantum — maintained fork of the original `filebrowser/filebrowser`, which was archived 2026-09-01) |
+| Image | `ghcr.io/gtsteffaniak/filebrowser:2.0.0-stable` (FileBrowser Quantum — maintained fork of the original `filebrowser/filebrowser`, which was archived 2026-09-01) |
 | URL | `https://files.lab.ryantaylor.tech` |
 | Auth | `noauth` mode — no login, LAN/Tailscale-only, no Authentik forward-auth |
 | Storage | 5Gi PVC on `local-path`, mounted at `/home/filebrowser/data` |

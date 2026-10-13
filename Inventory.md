@@ -381,7 +381,7 @@ See [Open WebUI](App-Open-WebUI) for full details.
 |---|---|
 | Namespace | `filebrowser` |
 | URL | `https://files.lab.ryantaylor.tech` |
-| Image | `ghcr.io/gtsteffaniak/filebrowser:v2.0.0-stable` (FileBrowser Quantum — maintained fork; original `filebrowser/filebrowser` archived 2026-09-01) |
+| Image | `ghcr.io/gtsteffaniak/filebrowser:2.0.0-stable` (FileBrowser Quantum — maintained fork; original `filebrowser/filebrowser` archived 2026-09-01) |
 | Auth | `noauth` mode — LAN/Tailscale-only, no Authentik forward-auth |
 | Storage | 5Gi PVC on `local-path` at `/home/filebrowser/data` |
 
