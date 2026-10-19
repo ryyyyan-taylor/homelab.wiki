@@ -1,0 +1,32 @@
+# Smokeping
+
+| | |
+|---|---|
+| Version | 2.9.0-r0-ls186 |
+| Namespace | `smokeping` |
+| Image | `lscr.io/linuxserver/smokeping:2.9.0-r0-ls186` |
+| URL | `https://smokeping.lab.ryantaylor.tech` |
+| Auth | Authentik forward-auth (app has no built-in login) |
+| Storage | 256Mi PVC at `/config` (config files), 1Gi PVC at `/data` (RRD + graphs) |
+
+Continuous, fine-grained latency/loss monitor — built to catch short, frequent
+network drops (e.g. ~10s dropouts during Discord calls) that Uptime Kuma's
+per-minute polling can miss entirely, since a brief outage can fall between
+two checks.
+
+Runs the FPing probe at `step = 20`s / `pings = 20`, i.e. roughly 1 ping per
+second per target, spread across each 20s window — trivial load, but fine
+enough resolution that a ~10s drop shows up as a clear loss spike in that
+window's bucket instead of being averaged away.
+
+**Targets** (configured in the `smokeping-config` ConfigMap, subPath-mounted
+over `/config/Targets` and `/config/Probes`):
+- Router / gateway `10.0.1.1` — local network hop
+- Cloudflare `1.1.1.1` and Google `8.8.8.8` — external anchors
+
+Comparing loss on the gateway target against loss on the external targets
+localizes a drop: gateway-only loss points at the LAN/WiFi side, while loss
+on all targets simultaneously points upstream (ISP/WAN).
+
+Not yet built: alerting (e.g. ntfy on sustained loss) — currently graph/log
+only via the web UI.
