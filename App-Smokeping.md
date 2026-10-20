@@ -14,8 +14,8 @@ network drops (e.g. ~10s dropouts during Discord calls) that Uptime Kuma's
 per-minute polling can miss entirely, since a brief outage can fall between
 two checks.
 
-Runs the FPing probe at `step = 20`s / `pings = 20`, i.e. roughly 1 ping per
-second per target, spread across each 20s window — trivial load, but fine
+Runs the FPing probe at `step = 10`s / `pings = 10` with `hostinterval = 0.5`,
+i.e. 2 pings per second per target, each round finishing in ~5s of the 10s window — trivial load, but fine
 enough resolution that a ~10s drop shows up as a clear loss spike in that
 window's bucket instead of being averaged away.
 
