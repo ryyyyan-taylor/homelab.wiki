@@ -28,5 +28,16 @@ Comparing loss on the gateway target against loss on the external targets
 localizes a drop: gateway-only loss points at the LAN/WiFi side, while loss
 on all targets simultaneously points upstream (ISP/WAN).
 
+**rrd-api sidecar** — a second container in the pod (same image, small perl
+server on `:8081`, `/data` mounted read-only, exposed on the `smokeping`
+Service as `rrd-api`). `GET /?hours=N` returns `rrdtool xport --json` for
+every target RRD with loss converted to percent and RTT to ms. The
+[Dash](App-Dash) Network tab consumes it. Script is in the `smokeping-rrd-api`
+ConfigMap.
+
+**Changing step/pings:** Smokeping refuses to start if existing RRDs have a
+different `step` or `pings`, so back up and delete the RRDs first. The raw
+`loss` value is packets lost per round (max = `pings`), not a percentage.
+
 Not yet built: alerting (e.g. ntfy on sustained loss) — currently graph/log
 only via the web UI.

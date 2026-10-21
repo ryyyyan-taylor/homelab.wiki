@@ -13,7 +13,7 @@ Custom Proxmox + Kubernetes + Semaphore dashboard built with Go and Svelte. Sing
 ## Architecture
 
 - **Go backend** — proxies the Proxmox REST API, Kubernetes API (in-cluster service account), and Semaphore REST API. Holds all credentials server-side; browser only hits `/api/*` endpoints. Serves the compiled Svelte frontend as embedded static files.
-- **Svelte 5 frontend** — four-tab UI with configurable auto-refresh (15s / 30s / 60s / 5m)
+- **Svelte 5 frontend** — five-tab UI with configurable auto-refresh (15s / 30s / 60s / 5m)
 
 ## Tabs
 
@@ -23,6 +23,8 @@ Custom Proxmox + Kubernetes + Semaphore dashboard built with Go and Svelte. Sing
 
 **Semaphore** — task template cards from project ID 1 (`homelab`). Each card shows the template name, last-run status badge, and last-run timestamp. Clicking **▶ Run** triggers the task immediately, shows a live log panel that polls for output every 2 s, and updates the status badge when the task completes.
 
+**Network** — loss-event table built from smokeping data over 6h / 24h / 3d / 7d. Events are lossy buckets (>= 2% loss) merged across targets, with start/end/duration, severity (minor / degraded >= 10% / outage >= 50%), peak loss and RTT, and scope: "LAN" if the router target is affected, otherwise "Upstream / ISP". Loads on tab open, on range change, and every 60 s.
+
 **Shell** — split-pane terminal/console view. Left sidebar lists the Proxmox host, all LXC containers, and all QEMU VMs with per-item CPU/RAM bars. Stopped containers and VMs are grayed out. Clicking a running host or LXC opens an SSH terminal in the right panel (xterm.js). Clicking a running QEMU VM opens a noVNC graphical console. SSH sessions dial the LAN IP directly; VNC is proxied through the Go backend via Proxmox's `vncwebsocket` WebSocket endpoint.
 
 ## API Routes
@@ -31,6 +33,7 @@ Custom Proxmox + Kubernetes + Semaphore dashboard built with Go and Svelte. Sing
 |---|---|---|
 | `GET` | `/api/proxmox` | Proxmox node / VM / LXC summary |
 | `GET` | `/api/k8s` | Kubernetes node + workload summary |
+| `GET` | `/api/smokeping?hours=24&min_loss=2` | Loss events grouped from the smokeping `rrd-api` sidecar |
 | `GET` | `/api/semaphore` | Template list with last-task status |
 | `POST` | `/api/semaphore/run/{templateID}` | Trigger a task; returns `{"task_id": N}` |
 | `GET` | `/api/semaphore/tasks/{taskID}` | Poll task status |
@@ -55,6 +58,7 @@ Both secrets are deployed by the `dash-config` ArgoCD app (wave 18) via KSOPS, b
 |---|---|---|
 | `PROXMOX_URL` | hardcoded | `https://10.0.1.135:8006` |
 | `PROXMOX_TOKEN` | `dash-proxmox` secret | — |
+| `SMOKEPING_URL` | default | `http://smokeping.smokeping.svc.cluster.local:8081` |
 | `SEMAPHORE_URL` | hardcoded | `http://semaphore.semaphore.svc.cluster.local:3000` |
 | `SEMAPHORE_TOKEN` | `dash-semaphore` secret | — |
 | `SEMAPHORE_PROJECT_ID` | hardcoded | `1` |
