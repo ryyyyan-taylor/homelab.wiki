@@ -22,6 +22,8 @@ window's bucket instead of being averaged away.
 **Targets** (configured in the `smokeping-config` ConfigMap, subPath-mounted
 over `/config/Targets` and `/config/Probes`):
 - Router / gateway `10.0.1.1` — local network hop
+- ISP hop `96.216.99.221` — first ISP hop that answers ping (hop 3; hop 2
+  `10.27.22.34` ignores echo); separates modem/router WAN loss from ISP loss
 - Cloudflare `1.1.1.1` and Google `8.8.8.8` — external anchors
 
 Comparing loss on the gateway target against loss on the external targets
