@@ -125,6 +125,13 @@ Because the filename is fixed, record which world is actually live in
   exists" task fails with `chown failed: failed to look up user rt`. There is no
   local `rt` user on CT 154 and the Authentik LDAP outpost that would supply one
   is broken, so the task fails on every pass and the `factorio` play is never
+- **`fctrserver update` leaves stale files in `data/`.** It extracts the new
+  tarball over the old tree. Updating 2.0.77 to 2.1.23 (2026-10-24) failed to
+  start with `Failed to load mod "quality": ... default_icon_size (a nil
+  value)` because 2.0 `quality` files survived while 2.1 moved recycling into
+  the new `recycler` mod. Fix: replace `base core elevated-rails quality
+  recycler space-age` under `serverfiles/data/` with fresh copies from the
+  tarball, keeping `fctrserver.json`. Save first with RCON `/server-save`.
   reached. Confirmed 2026-09-30.
 
 ## Monitoring
