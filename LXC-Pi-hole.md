@@ -10,7 +10,7 @@
 | Web UI | `https://pihole.lab.ryantaylor.tech/admin` |
 | Auth | Authentik forward-auth (`pihole-proxy` app) — built-in admin password disabled |
 | Query DB retention | `database.maxDBdays = 7` (was 91 — see gotcha below) |
-| Rate limiting | Disabled (`dns.rateLimit.count = 0`) — all LAN clients arrive via the Velop DNS proxy as `10.0.1.1`, so a per-client limit throttled the whole house during the router's IQUERY floods |
+| Rate limiting | Disabled (`dns.rateLimit.count = 0`) — originally because the old Velop router proxied all LAN DNS as `10.0.1.1`, so a per-client limit throttled the whole house during its IQUERY floods. Since the 2026-11-28 router swap clients query Pi-hole directly, so a per-client limit could be re-enabled |
 
 ## Wildcard DNS
 

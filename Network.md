@@ -7,13 +7,14 @@ Single flat bridge — no VLANs.
 | Bridge | `vmbr0` |
 | Subnet | `10.0.1.0/24` |
 | Gateway | `10.0.1.1` |
+| Router | TP-Link Archer BE400 (replaced Linksys Velop 2026-11-28); WAN DNS uses ISP, not Pi-hole |
 
 ## IP Ranges
 
 | Range | Managed by |
 |---|---|
-| `10.0.1.1 – 10.0.1.149` | Router DHCP |
-| `10.0.1.150+` | Static assignments (Proxmox host, LXCs, VMs) |
+| `10.0.1.2 – 10.0.1.140` | Router DHCP (120 min leases; clients get Pi-hole `10.0.1.160` as DNS) |
+| `10.0.1.135`, `10.0.1.150+` | Static assignments (Proxmox host, LXCs, VMs); `.135` sits inside the DHCP pool and is reserved on the router for the host MAC `d8:cb:8a:6f:da:b7` (a Hue bridge grabbed it before the reservation existed) |
 
 **Convention:** LXC containers use `10.0.1.<CT ID>` (e.g. CT 152 → `10.0.1.152`).
 
