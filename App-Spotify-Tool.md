@@ -40,6 +40,19 @@ The UI has a downloads menu next to the user avatar: per-job progress bar, curre
 
 **Storage.** Jobs live on the 15Gi `spotify-tool-downloads` PVC at `/downloads`, one directory per job with a `job.json`, so state survives pod restarts (jobs that were mid-flight become errors). local-path doesn't enforce PVC sizes and shares the node's disk, so the downloader enforces limits itself: a new job is refused if current usage plus ~10MB/track would exceed `MAX_STORAGE_GB` (15), or would leave less than `MIN_FREE_GB` (5) free on the node. Finished and failed jobs are deleted after `RETENTION_DAYS` (3), checked hourly.
 
+## Paste tracks
+
+**Paste tracks** on a playlist takes `Title - Artist, Artist` lines, the same format **Copy track list** produces, and matches each one to an exact Spotify track. `POST /api/search/match` handles up to 25 lines per request, 3 searches at a time, retrying when Spotify returns 429 with `Retry-After`. The modal sends 10 lines per request so rows fill in as they're matched.
+
+How a line is matched (`backend/src/services/trackMatcher.ts`):
+- The line splits on its **last** ` - `, so `Old Town Road - Remix - Lil Nas X` keeps the `- Remix`.
+- It searches `track:"<base title>" artist:"<first artist>"`. A field search containing ` - ` returns nothing, so the base title is the part before the first ` - `. If there's no exact hit, it falls back to a plain-text search.
+- A candidate is kept only if one of its artists appears in the line. It's **matched** if the normalized titles are equal (case, punctuation, accents and `feat.` credits ignored) *and* its version tags (remix, live, acoustic, remaster, sped up, karaoke, …, from the track or album name) agree with the line's tags in both directions. Anything else is **check** (highlighted, with a dropdown of up to 5 alternatives), and no artist match means **not found**.
+- Ties go to Spotify's own result order. Popularity was removed from the API in Feb 2026, and Spotify's ordering still reflects it. When an explicit and a clean version share a title and album, the explicit one wins.
+- A bare title matches the version with exactly that name. For example, `Hey Jude - The Beatles` picks the *Love* version, because Spotify names the original `Hey Jude - Remastered 2015`. Exported lists carry the full name, so they round-trip exactly.
+
+Tracks already in the playlist, and duplicates within the paste, are skipped. No LLM is involved.
+
 ## Why one container for `web`
 
 The original app ran the Vite dev server and the Express API as two separate processes on one LXC. In the container build, the frontend is compiled to static assets and the Express backend serves them directly (`express.static` + an SPA-fallback route for client-side routing), so `web` is a single image/pod instead of two.
