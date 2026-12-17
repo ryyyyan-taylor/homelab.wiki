@@ -58,7 +58,7 @@ Uses its own Spotify app, **not** [[App-Music-Bot]]'s grandfathered one, so it's
 
 ## CI/CD
 
-`.github/workflows/spotify-tool.yaml` has two jobs, each triggered by its own subtree — `build-web` on `apps/spotify-tool/web/**`, `build-downloader` on `apps/spotify-tool/downloader/**` — pushing `:latest` and `:<sha>` tags for both images to GHCR. ArgoCD Image Updater watches both tags' digests (`spotify-tool`'s `application.yaml` lists both images under `argocd-image-updater.argoproj.io/image-list`).
+`.github/workflows/spotify-tool.yaml` has two jobs, each triggered by its own subtree — `build-web` on `apps/spotify-tool/web/**`, `build-downloader` on `apps/spotify-tool/downloader/**` — pushing `:latest` and `:<sha>` tags for both images to GHCR. ArgoCD Image Updater watches both tags' digests (`spotify-tool`'s `application.yaml` lists both images under `argocd-image-updater.argoproj.io/image-list`). The app must also be listed in the `ImageUpdater` CR (`argocd-image-updater-config/image-updater.yaml`); it was missing until 2026-12-17, so the annotations did nothing and new images needed a manual `rollout restart`.
 
 ## Known Gotchas
 
