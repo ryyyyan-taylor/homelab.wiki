@@ -33,7 +33,7 @@ Same split as [[App-Music-Bot]]'s bot+Lavalink: the always-on `web` image stays 
 The downloader never talks to Spotify. Since the Feb 2026 Web API changes, app-only (client-credentials) tokens can't read playlist contents and spotdl's shared client is permanently rate-limited, so spotdl was dropped. Instead:
 
 1. `web` fetches the playlist's tracks with the logged-in user's token and POSTs `{title, artists, album, durationMs}[]` to the downloader as a job.
-2. The downloader runs one job at a time: YouTube Music search per track (`ytmusicapi`, first song result within ±10s of the Spotify duration, else the first result), `yt-dlp` download (Deno is copied into the image as yt-dlp's JS runtime), ffmpeg → 320k MP3, ID3 tags via `mutagen`.
+2. The downloader runs one job at a time: YouTube Music search per track (`ytmusicapi`, top 5 song results, then top 5 videos; a result must match one of the Spotify artists and be within ±10s of the Spotify duration, otherwise the track is reported as missed), `yt-dlp` download (Deno is copied into the image as yt-dlp's JS runtime), ffmpeg → 320k MP3, ID3 tags via `mutagen`.
 3. Zipped with `ZIP_STORED` (MP3 is already compressed), deleting each MP3 as it's added so disk use never doubles. Unmatched tracks are listed in `failed.txt` inside the zip.
 
 The UI has a downloads menu next to the user avatar: per-job progress bar, current track, missed-track count, and a **Save zip** link once finished. Jobs are scoped per Spotify user.
