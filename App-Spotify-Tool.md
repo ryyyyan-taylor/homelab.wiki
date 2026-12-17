@@ -71,7 +71,7 @@ Uses its own Spotify app, **not** [[App-Music-Bot]]'s grandfathered one, so it's
 
 ## CI/CD
 
-`.github/workflows/spotify-tool.yaml` has two jobs, each triggered by its own subtree — `build-web` on `apps/spotify-tool/web/**`, `build-downloader` on `apps/spotify-tool/downloader/**` — pushing `:latest` and `:<sha>` tags for both images to GHCR. ArgoCD Image Updater watches both tags' digests (`spotify-tool`'s `application.yaml` lists both images under `argocd-image-updater.argoproj.io/image-list`). The app must also be listed in the `ImageUpdater` CR (`argocd-image-updater-config/image-updater.yaml`); it was missing until 2026-12-17, so the annotations did nothing and new images needed a manual `rollout restart`.
+`.github/workflows/spotify-tool.yaml` uses `dorny/paths-filter` so `build-web` only runs for `apps/spotify-tool/web/**` and `build-downloader` only for `apps/spotify-tool/downloader/**` (both on workflow changes). Before 2026-12-17 both jobs ran on every push, and since the downloader build isn't reproducible, a web-only change rolled the downloader pod and killed running downloads. Each job pushes `:latest` and `:<sha>` tags to GHCR. ArgoCD Image Updater watches both tags' digests (`spotify-tool`'s `application.yaml` lists both images under `argocd-image-updater.argoproj.io/image-list`). The app must also be listed in the `ImageUpdater` CR (`argocd-image-updater-config/image-updater.yaml`); it was missing until 2026-12-17, so the annotations did nothing and new images needed a manual `rollout restart`.
 
 ## Known Gotchas
 
